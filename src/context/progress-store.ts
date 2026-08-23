@@ -1,11 +1,5 @@
 import { createContext, useContext } from 'react'
 
-export interface ProgressSummary {
-  completed: number
-  total: number
-  percent: number
-}
-
 export interface ProgressContextValue {
   isLessonCompleted: (courseSlug: string, lessonSlug: string) => boolean
   setLessonCompleted: (courseSlug: string, lessonSlug: string, done: boolean) => void
@@ -14,8 +8,12 @@ export interface ProgressContextValue {
   /** Чек-лист практических заданий с лендинга (TasksSection) */
   isTaskCompleted: (taskId: string) => boolean
   setTaskCompleted: (taskId: string, done: boolean) => void
-  getCourseProgress: (courseSlug: string) => ProgressSummary
-  overall: ProgressSummary
+  /**
+   * Пройден ли хоть один урок. Подсчёт процентов делают функции из
+   * src/lib/progress.ts — контексту для этого пришлось бы импортировать
+   * весь учебный контент (см. комментарий там)
+   */
+  hasProgress: boolean
 }
 
 export const ProgressContext = createContext<ProgressContextValue | null>(null)

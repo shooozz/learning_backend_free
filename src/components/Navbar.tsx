@@ -16,7 +16,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
-  const { overall } = useProgress()
+  const { hasProgress } = useProgress()
   const { user, initializing, apiAvailable, logout } = useAuth()
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export default function Navbar() {
 
   const solid = scrolled || pathname !== '/' || menuOpen
   const onCourses = pathname.startsWith('/courses')
-  const ctaLabel = overall.completed > 0 ? 'Продолжить обучение' : 'Начать обучение'
+  const ctaLabel = hasProgress ? 'Продолжить обучение' : 'Начать обучение'
 
   // Непрозрачный навбар красится токенами темы. Прозрачный бывает только
   // над тёмной WebGL-сценой лендинга, поэтому там текст всегда светлый —

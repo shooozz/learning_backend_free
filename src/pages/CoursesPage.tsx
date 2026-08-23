@@ -2,12 +2,14 @@ import { GraduationCap } from 'lucide-react'
 import CourseCard from '@/components/course/CourseCard'
 import { useProgress } from '@/context/progress-store'
 import { courses } from '@/data/courses'
+import { overallProgress } from '@/lib/progress'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { lessonWord } from '@/lib/format'
 
 export default function CoursesPage() {
   usePageTitle('Курсы — Roadmap Hero')
-  const { overall } = useProgress()
+  const { isLessonCompleted } = useProgress()
+  const overall = overallProgress(courses, isLessonCompleted)
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-28 sm:px-6 lg:px-8">

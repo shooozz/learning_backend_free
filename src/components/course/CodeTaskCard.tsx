@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import {
   CheckCircle2,
   ChevronDown,
@@ -25,8 +25,11 @@ import { checkSql, runSql } from '@/lib/runtime/sql'
 import type { SqlTable } from '@/lib/runtime/sql'
 import type { CodeExercise } from '@/types/course'
 import CodeBlock from './CodeBlock'
-import CodeEditor from './CodeEditor'
 import RichText from './RichText'
+
+// CodeMirror весит ~350 КБ: грузим его отдельным чанком, чтобы страницы
+// с одними квизами (например, сборник по карьере) его вообще не тянули
+const CodeEditor = lazy(() => import('./CodeEditor'))
 
 // Первый запуск Python тянет рантайм с CDN (~10 МБ) — предупреждаем об этом
 // один раз за сессию, дальше он лежит в кэше браузера
@@ -462,19 +465,29 @@ export default function CodeTaskCard({ exercise, courseSlug, lessonSlug, number 
             </div>
           </div>
 
-          <CodeEditor
-            value={code}
-            onChange={setCode}
-            language={exercise.language}
-            onRun={() => void execute('run')}
-            placeholder={
-              runnable ? 'Напишите решение здесь…' : 'Напишите решение здесь (проверка вручную)…'
+          <Suspense
+            fallback={
+              <div
+                className={`rounded-lg border border-[#1A1A1A] bg-[#0A0A0A] ${
+                  fullscreen ? 'min-h-0 flex-1' : 'h-[320px]'
+                }`}
+              />
             }
-            // В полноэкранном режиме редактор забирает всю свободную высоту
-            className={
-              fullscreen ? 'min-h-0 flex-1 [--editor-h:100%] [--editor-max-h:100%] [--editor-min-h:0px]' : ''
-            }
-          />
+          >
+            <CodeEditor
+              value={code}
+              onChange={setCode}
+              language={exercise.language}
+              onRun={() => void execute('run')}
+              placeholder={
+                runnable ? 'Напишите решение здесь…' : 'Напишите решение здесь (проверка вручную)…'
+              }
+              // В полноэкранном режиме редактор забирает всю свободную высоту
+              className={
+                fullscreen ? 'min-h-0 flex-1 [--editor-h:100%] [--editor-max-h:100%] [--editor-min-h:0px]' : ''
+              }
+            />
+          </Suspense>
 
           <div className="mt-4 flex flex-shrink-0 flex-wrap items-center gap-3">
             {runnable && (

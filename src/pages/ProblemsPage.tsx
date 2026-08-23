@@ -1,13 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, ListChecks } from 'lucide-react'
 import CodeTaskCard from '@/components/course/CodeTaskCard'
 import QuizCard from '@/components/course/QuizCard'
 import { useProgress } from '@/context/progress-store'
 import { getCourse } from '@/data/courses'
-import { getProblems } from '@/data/problems'
+import { loadProblems } from '@/data/problems'
 import { usePageTitle } from '@/hooks/use-page-title'
-import type { ProblemDifficulty } from '@/types/course'
+import type { Problem, ProblemDifficulty } from '@/types/course'
 
 /**
  * Прогресс по задачам хранится теми же ключами, что и упражнения уроков:
@@ -27,8 +27,26 @@ const DIFFICULTY_META: Record<ProblemDifficulty, { label: string; single: string
 export default function ProblemsPage() {
   const { courseSlug } = useParams()
   const course = getCourse(courseSlug)
-  const problems = useMemo(() => (course ? getProblems(course.slug) : []), [course])
+  const [loaded, setLoaded] = useState<{ slug: string; problems: Problem[] } | null>(null)
   const { isExerciseCompleted } = useProgress()
+
+  // Задачи модуля — отдельный чанк, поэтому грузим их при открытии страницы.
+  // Признак загрузки выводим из данных, а не храним отдельным флагом: так
+  // при переходе между модулями не мелькают задачи предыдущего
+  const loading = loaded?.slug !== courseSlug
+  const problems = loading ? [] : (loaded?.problems ?? [])
+
+  useEffect(() => {
+    if (!courseSlug) return
+    let cancelled = false
+    loadProblems(courseSlug).then((list) => {
+      if (!cancelled) setLoaded({ slug: courseSlug, problems: list })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [courseSlug])
+
   const [filter, setFilter] = useState<Filter>('all')
   // «Скрыть решённые» прячет СНИМОК решённых на момент включения галочки,
   // а не живой статус: иначе правильный ответ мгновенно размонтировал бы
@@ -99,9 +117,11 @@ export default function ProblemsPage() {
           {course.title}: практика
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-fg-muted">
-          {problems.length > 0
-            ? `${problems.length} задач — от разминки до задач «со звёздочкой». Решайте по порядку или фильтруйте по сложности: прогресс сохраняется для каждой задачи.`
-            : 'Сборник задач для этого модуля готовится.'}
+          {loading
+            ? 'Загружаем задачи модуля…'
+            : problems.length > 0
+              ? `${problems.length} задач — от разминки до задач «со звёздочкой». Решайте по порядку или фильтруйте по сложности: прогресс сохраняется для каждой задачи.`
+              : 'Сборник задач для этого модуля готовится.'}
         </p>
 
         {problems.length > 0 && (

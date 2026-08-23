@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { courses } from '@/data/courses'
 import { api } from '@/lib/api'
 import { useAuth } from './auth-store'
 import { ProgressContext } from './progress-store'
-import type { ProgressContextValue, ProgressSummary } from './progress-store'
+import type { ProgressContextValue } from './progress-store'
 
 const STORAGE_KEY = 'roadmap-hero:progress:v1'
 // До объединения с уроками чек-лист лендинга жил в отдельном ключе —
@@ -182,27 +181,8 @@ export default function ProgressProvider({ children }: { children: ReactNode }) 
     })
   }, [])
 
-  const value = useMemo<ProgressContextValue>(() => {
-    const summary = (completed: number, total: number): ProgressSummary => ({
-      completed,
-      total,
-      percent: total === 0 ? 0 : Math.round((completed / total) * 100),
-    })
-
-    const getCourseProgress = (courseSlug: string): ProgressSummary => {
-      const course = courses.find((c) => c.slug === courseSlug)
-      if (!course) return summary(0, 0)
-      const done = course.lessons.filter((l) => state.lessons.has(lessonKey(courseSlug, l.slug))).length
-      return summary(done, course.lessons.length)
-    }
-
-    const totalLessons = courses.reduce((acc, c) => acc + c.lessons.length, 0)
-    const completedLessons = courses.reduce(
-      (acc, c) => acc + c.lessons.filter((l) => state.lessons.has(lessonKey(c.slug, l.slug))).length,
-      0,
-    )
-
-    return {
+  const value = useMemo<ProgressContextValue>(
+    () => ({
       isLessonCompleted: (courseSlug, lessonSlug) => state.lessons.has(lessonKey(courseSlug, lessonSlug)),
       setLessonCompleted,
       isExerciseCompleted: (courseSlug, lessonSlug, exerciseId) =>
@@ -210,10 +190,10 @@ export default function ProgressProvider({ children }: { children: ReactNode }) 
       setExerciseCompleted,
       isTaskCompleted: (taskId) => state.tasks.has(taskId),
       setTaskCompleted,
-      getCourseProgress,
-      overall: summary(completedLessons, totalLessons),
-    }
-  }, [state, setLessonCompleted, setExerciseCompleted, setTaskCompleted])
+      hasProgress: state.lessons.size > 0,
+    }),
+    [state, setLessonCompleted, setExerciseCompleted, setTaskCompleted],
+  )
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>
 }

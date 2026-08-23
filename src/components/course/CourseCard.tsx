@@ -2,13 +2,14 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, BookOpen, Clock } from 'lucide-react'
 import { useProgress } from '@/context/progress-store'
 import { courseDuration } from '@/data/courses'
+import { courseProgress } from '@/lib/progress'
 import { formatDuration, lessonWord } from '@/lib/format'
 import type { Course } from '@/types/course'
 import { courseIcons, fallbackCourseIcon } from './course-icons'
 
 export default function CourseCard({ course }: { course: Course }) {
-  const { getCourseProgress } = useProgress()
-  const progress = getCourseProgress(course.slug)
+  const { isLessonCompleted } = useProgress()
+  const progress = courseProgress(course, isLessonCompleted)
   const Icon = courseIcons[course.slug] ?? fallbackCourseIcon
   const duration = courseDuration(course)
 
