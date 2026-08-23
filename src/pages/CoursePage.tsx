@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -12,26 +13,41 @@ import {
 import { courseIcons, fallbackCourseIcon } from '@/components/course/course-icons'
 import { useProgress } from '@/context/progress-store'
 import { courseDuration, getCourse, getNextCourse } from '@/data/courses'
-import { getProblems } from '@/data/problems'
+import { loadProblems } from '@/data/problems'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { formatDuration, lessonWord } from '@/lib/format'
+import { courseProgress } from '@/lib/progress'
+import type { Problem } from '@/types/course'
 import { PROBLEMS_SLUG } from './ProblemsPage'
 
 export default function CoursePage() {
   const { courseSlug } = useParams()
   const course = getCourse(courseSlug)
   usePageTitle(course ? `${course.title} — Roadmap Hero` : 'Курс — Roadmap Hero')
-  const { isLessonCompleted, isExerciseCompleted, getCourseProgress } = useProgress()
+  const { isLessonCompleted, isExerciseCompleted } = useProgress()
+
+  // Карточке сборника нужны только счётчики, но данные всё равно ленивые —
+  // страница модуля не должна тянуть задачи, пока их не открыли
+  const [problems, setProblems] = useState<Problem[]>([])
+  useEffect(() => {
+    if (!courseSlug) return
+    let cancelled = false
+    loadProblems(courseSlug).then((list) => {
+      if (!cancelled) setProblems(list)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [courseSlug])
 
   if (!course) return <Navigate to="/courses" replace />
 
-  const progress = getCourseProgress(course.slug)
+  const progress = courseProgress(course, isLessonCompleted)
   const firstIncomplete = course.lessons.find((l) => !isLessonCompleted(course.slug, l.slug))
   const continueLesson = firstIncomplete ?? course.lessons[0]
   const nextCourse = getNextCourse(course)
   const Icon = courseIcons[course.slug] ?? fallbackCourseIcon
 
-  const problems = getProblems(course.slug)
   const problemsSolved = problems.filter((p) =>
     isExerciseCompleted(course.slug, PROBLEMS_SLUG, p.id),
   ).length
