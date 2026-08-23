@@ -62,11 +62,11 @@ export default function QuizCard({ exercise, courseSlug, lessonSlug, number }: Q
         )}
       </div>
 
-      <p className="mt-3 text-[15px] leading-relaxed text-fg">
+      <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-fg">
         <RichText text={exercise.question} />
       </p>
 
-      <div className="mt-5 space-y-2.5">
+      <div className="mt-5 max-w-3xl space-y-2.5">
         {exercise.options.map((option, index) => (
           <button
             key={index}
@@ -89,7 +89,7 @@ export default function QuizCard({ exercise, courseSlug, lessonSlug, number }: Q
       </div>
 
       {solved ? (
-        <div className="mt-5 rounded-lg border border-green-400/30 bg-green-400/5 p-4">
+        <div className="mt-5 max-w-3xl rounded-lg border border-green-400/30 bg-green-400/5 p-4">
           <div className="text-xs font-semibold uppercase tracking-wide text-green-400">
             Верно
           </div>

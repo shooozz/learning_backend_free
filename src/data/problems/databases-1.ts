@@ -50,6 +50,18 @@ SELECT ...`,
       'Сортировка — ORDER BY price; по возрастанию сортируется по умолчанию (ASC).',
       'SELECT name, price FROM products WHERE ... AND ... ORDER BY price',
     ],
+    fixture: `CREATE TABLE products (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  price NUMERIC NOT NULL,
+  in_stock BOOLEAN NOT NULL
+);
+INSERT INTO products (id, name, price, in_stock) VALUES
+  (1, 'Кабель USB-C', 490, true),
+  (2, 'Мышь беспроводная', 1290, true),
+  (3, 'Коврик для мыши', 350, true),
+  (4, 'Наушники', 990, false),
+  (5, 'Флешка 64 ГБ', 700, true);`,
     solution: `SELECT name, price
 FROM products
 WHERE in_stock = true
@@ -105,6 +117,18 @@ SET ...`,
       'Обязательно ограничьте затрагиваемые строки условием WHERE category = ...',
       'UPDATE products SET price = price * 0.9 WHERE category = \'books\';',
     ],
+    fixture: `CREATE TABLE products (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  price NUMERIC NOT NULL
+);
+INSERT INTO products (id, name, category, price) VALUES
+  (1, 'Чистый код', 'books', 1200),
+  (2, 'Совершенный код', 'books', 900),
+  (3, 'Наушники', 'electronics', 4500),
+  (4, 'Кофе в зёрнах', 'grocery', 760),
+  (5, 'SQL для разработчиков', 'books', 1500);`,
     solution: `UPDATE products
 SET price = price * 0.9
 WHERE category = 'books';`,
@@ -158,6 +182,25 @@ SELECT ...`,
       'Свежие первыми — это сортировка по created_at по убыванию.',
       'SELECT u.name, o.total, o.created_at FROM orders o JOIN users u ON ... ORDER BY o.created_at DESC',
     ],
+    fixture: `CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  total NUMERIC NOT NULL,
+  created_at TEXT NOT NULL
+);
+INSERT INTO users (id, name) VALUES
+  (1, 'Анна Смирнова'),
+  (2, 'Пётр Иванов'),
+  (3, 'Мария Кузнецова');
+INSERT INTO orders (id, user_id, total, created_at) VALUES
+  (10, 1, 1500, '2024-03-01 10:15'),
+  (11, 2, 3200, '2024-03-04 18:40'),
+  (12, 1, 780, '2024-02-27 09:05'),
+  (13, 3, 5400, '2024-03-06 12:00');`,
     solution: `SELECT u.name, o.total, o.created_at
 FROM orders o
 JOIN users u ON u.id = o.user_id
@@ -269,6 +312,19 @@ SELECT ...`,
       'Дайте агрегатам имена через AS, тогда на них можно сослаться в ORDER BY.',
       'SELECT status, COUNT(*) AS orders_count, SUM(total) AS revenue FROM orders GROUP BY status ORDER BY orders_count DESC',
     ],
+    fixture: `CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  status TEXT NOT NULL,
+  total NUMERIC NOT NULL
+);
+INSERT INTO orders (id, status, total) VALUES
+  (1, 'paid', 1500),
+  (2, 'paid', 2300),
+  (3, 'paid', 700),
+  (4, 'paid', 1200),
+  (5, 'new', 900),
+  (6, 'new', 450),
+  (7, 'cancelled', 3100);`,
     solution: `SELECT
   status,
   COUNT(*) AS orders_count,
@@ -373,6 +429,24 @@ WHERE ...`,
       'Подзапрос: SELECT 1 FROM orders o WHERE o.user_id = u.id. Альтернатива — LEFT JOIN с проверкой o.id IS NULL.',
       'Осторожно с NOT IN: если в подзапросе встретится NULL, условие не вернёт ни одной строки — поэтому NOT EXISTS надёжнее.',
     ],
+    fixture: `CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  total NUMERIC NOT NULL
+);
+INSERT INTO users (id, name) VALUES
+  (1, 'Анна Смирнова'),
+  (2, 'Пётр Иванов'),
+  (3, 'Мария Кузнецова'),
+  (4, 'Игорь Соколов');
+INSERT INTO orders (id, user_id, total) VALUES
+  (10, 1, 1500),
+  (11, 1, 780),
+  (12, 3, 5400);`,
     solution: `SELECT u.id, u.name
 FROM users u
 WHERE NOT EXISTS (
@@ -457,6 +531,14 @@ SELECT id FROM users WHERE ...`,
       'Чтобы индекс по выражению сработал, в WHERE должно стоять то же самое выражение.',
       'CREATE UNIQUE INDEX ... ON users (lower(email)); поиск: WHERE lower(email) = lower(...)',
     ],
+    fixture: `CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  email TEXT NOT NULL
+);
+INSERT INTO users (id, email) VALUES
+  (1, 'Ivan@mail.ru'),
+  (2, 'anna@mail.ru'),
+  (3, 'Petr@Example.COM');`,
     solution: `-- Уникальность по нормализованному значению:
 -- 'Ivan@mail.ru' и 'ivan@mail.ru' теперь конфликтуют
 CREATE UNIQUE INDEX users_email_lower_uniq
@@ -571,6 +653,13 @@ VALUES ('/pricing', 1)
       'В ветке DO UPDATE текущая строка доступна по имени таблицы, а вставляемая — через EXCLUDED.',
       'ON CONFLICT (page) DO UPDATE SET visits = page_visits.visits + 1',
     ],
+    fixture: `CREATE TABLE page_visits (
+  page TEXT PRIMARY KEY,
+  visits INTEGER NOT NULL
+);
+INSERT INTO page_visits (page, visits) VALUES
+  ('/pricing', 41),
+  ('/docs', 7);`,
     solution: `INSERT INTO page_visits (page, visits)
 VALUES ('/pricing', 1)
 ON CONFLICT (page)

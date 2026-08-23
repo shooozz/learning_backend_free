@@ -33,6 +33,12 @@ print(is_enabled('off'))     # False`,
       'Проверить принадлежность к трём допустимым значениям удобно оператором `in` по множеству.',
       'Всё вместе одной строкой: `return value.strip().lower() in {\'1\', \'true\', \'yes\'}`.',
     ],
+    tests: `assert is_enabled('1') is True, "is_enabled('1') должно вернуть True"
+assert is_enabled(' True ') is True, "Пробелы по краям и регистр не должны влиять на результат"
+assert is_enabled('YES') is True, "Значение 'YES' считается включённым"
+assert is_enabled('off') is False, "is_enabled('off') должно вернуть False"
+assert is_enabled('') is False, "Пустая строка — это False"
+assert is_enabled('truthy') is False, "Включёнными считаются только 1, true и yes"`,
     solution: `def is_enabled(value):
     return value.strip().lower() in {'1', 'true', 'yes'}
 
@@ -312,6 +318,33 @@ print(counter.count)  # 0`,
       'Файловый объект — итератор по строкам: `for line in f` держит в памяти только одну строку.',
       'Внутри цикла проверяйте `if \'ERROR\' in line` и увеличивайте счётчик.',
     ],
+    tests: `import tempfile, os
+
+_sample = """INFO start
+ERROR disk full
+WARN retry
+ERROR timeout
+INFO done
+"""
+_path = os.path.join(tempfile.gettempdir(), 'roadmap_check_log.txt')
+with open(_path, 'w', encoding='utf-8') as _f:
+    _f.write(_sample)
+
+assert count_errors(_path) == 2, "В файле с двумя строками ERROR функция должна вернуть 2"
+
+with open(_path, 'w', encoding='utf-8') as _f:
+    _f.write("INFO ok\\nDEBUG trace\\n")
+assert count_errors(_path) == 0, "Если строк с ERROR нет, функция должна вернуть 0"
+
+with open(_path, 'w', encoding='utf-8') as _f:
+    _f.write("")
+assert count_errors(_path) == 0, "Для пустого файла результат тоже 0"
+
+with open(_path, 'w', encoding='utf-8') as _f:
+    _f.write("ERROR one\\nerror two\\nERRORS three\\n")
+assert count_errors(_path) == 2, "Ищем подстроку ERROR с учётом регистра: строка со словом error не считается"
+
+os.remove(_path)`,
     solution: `def count_errors(path):
     count = 0
     with open(path, encoding='utf-8') as f:
@@ -557,6 +590,31 @@ with timer('запрос к базе'):
       'Засеките `start = time.perf_counter()` до `yield`, а после него посчитайте разницу.',
       'Чтобы печать сработала и при исключении, оберните `yield` в `try/finally` и печатайте в `finally`.',
     ],
+    tests: `import io as _io, re as _re, time as _time
+from contextlib import redirect_stdout as _redirect
+
+_buffer = _io.StringIO()
+with _redirect(_buffer):
+    with timer('тест'):
+        _time.sleep(0.01)
+_printed = _buffer.getvalue().strip()
+
+assert _printed, "Контекстный менеджер должен печатать строку с замером при выходе из блока with"
+assert _printed.startswith('тест: '), "Строка должна начинаться с переданной метки и двоеточия"
+assert _printed.endswith(' c'), "Строка должна заканчиваться пробелом и буквой c"
+
+_match = _re.fullmatch(r'тест: (\\d+\\.\\d{3}) c', _printed)
+assert _match, "Формат строки — 'метка: X.XXX c', ровно три знака после точки"
+assert float(_match.group(1)) >= 0.01, "Замер должен показывать реально прошедшее время"
+
+_buffer = _io.StringIO()
+try:
+    with _redirect(_buffer):
+        with timer('ошибка'):
+            raise ValueError('сбой')
+except ValueError:
+    pass
+assert 'ошибка: ' in _buffer.getvalue(), "Время должно печататься даже если внутри блока произошло исключение (finally)"`,
     solution: `import time
 from contextlib import contextmanager
 
