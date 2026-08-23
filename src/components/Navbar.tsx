@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { LogOut, Menu, User, X } from 'lucide-react'
 import { useAuth } from '@/context/auth-store'
 import { useProgress } from '@/context/progress-store'
+import FontToggle from './FontToggle'
 import ThemeToggle from './ThemeToggle'
 
 const sectionLinks = [
@@ -71,6 +72,7 @@ export default function Navbar() {
         </div>
 
         <div className="hidden md:flex items-center gap-4">
+          <FontToggle className={overHero ? 'text-[#8A8A8A] hover:text-[#F1F1F1]' : ''} />
           <ThemeToggle className={overHero ? 'text-[#8A8A8A] hover:text-[#F1F1F1]' : ''} />
           {!initializing &&
             apiAvailable &&
@@ -106,6 +108,7 @@ export default function Navbar() {
 
         {/* Mobile burger */}
         <div className="md:hidden flex items-center gap-4">
+          <FontToggle className={overHero && !menuOpen ? 'text-[#8A8A8A] hover:text-[#F1F1F1]' : ''} />
           <ThemeToggle className={overHero && !menuOpen ? 'text-[#8A8A8A] hover:text-[#F1F1F1]' : ''} />
           <button
             className={overHero && !menuOpen ? 'text-[#F1F1F1]' : 'text-fg'}

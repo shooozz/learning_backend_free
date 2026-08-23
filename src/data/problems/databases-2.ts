@@ -34,6 +34,17 @@ SELECT ...`,
       'Фильтровать группы по результату агрегата нужно в HAVING, а не в WHERE — WHERE работает до группировки.',
       'Скелет: `GROUP BY email HAVING COUNT(*) > 1 ORDER BY ... DESC`.',
     ],
+    fixture: `CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  email TEXT NOT NULL
+);
+INSERT INTO users (id, email) VALUES
+  (1, 'anna@mail.ru'),
+  (2, 'anna@mail.ru'),
+  (3, 'anna@mail.ru'),
+  (4, 'petr@mail.ru'),
+  (5, 'petr@mail.ru'),
+  (6, 'maria@mail.ru');`,
     solution: `SELECT email, COUNT(*) AS cnt
 FROM users
 GROUP BY email
@@ -136,6 +147,19 @@ WHERE ...;`,
       'Свяжите подзапрос с внешним запросом условием `WHERE category_id = p.category_id` — это и называется коррелированным подзапросом.',
       'Альтернатива: оконная функция `AVG(price) OVER (PARTITION BY category_id)` во вложенном SELECT и фильтр по ней снаружи.',
     ],
+    fixture: `CREATE TABLE products (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  category_id INTEGER NOT NULL,
+  price NUMERIC NOT NULL
+);
+INSERT INTO products (id, name, category_id, price) VALUES
+  (1, 'Ноутбук', 1, 90000),
+  (2, 'Мышь', 1, 1500),
+  (3, 'Клавиатура', 1, 3500),
+  (4, 'Кофе', 2, 800),
+  (5, 'Чай', 2, 400),
+  (6, 'Шоколад', 2, 250);`,
     solution: `SELECT p.name, p.price
 FROM products p
 WHERE p.price > (
@@ -195,6 +219,18 @@ WHERE ...;`,
       'Сортируйте внутри окна по `created_at DESC`, тогда самый свежий заказ получит номер 1.',
       'Оконные функции нельзя использовать в WHERE напрямую — оберните запрос в подзапрос и фильтруйте `WHERE rn = 1`. В PostgreSQL есть и короткий путь: `SELECT DISTINCT ON (user_id) ... ORDER BY user_id, created_at DESC`.',
     ],
+    fixture: `CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  total NUMERIC NOT NULL
+);
+INSERT INTO orders (id, user_id, created_at, total) VALUES
+  (1, 1, '2024-01-10', 1200),
+  (2, 1, '2024-03-05', 3400),
+  (3, 2, '2024-02-20', 700),
+  (4, 2, '2024-02-28', 1900),
+  (5, 3, '2024-03-11', 2500);`,
     solution: `SELECT id, user_id, created_at, total
 FROM (
     SELECT
@@ -259,6 +295,18 @@ FROM orders
       'Сортировка по id DESC означает, что следующая страница — это строки с id **меньше** последнего увиденного.',
       'Условие `WHERE id < 500000` плюс тот же `ORDER BY id DESC LIMIT 20`: индекс по id сразу отдаёт нужные 20 строк без чтения предыдущих страниц.',
     ],
+    fixture: `CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  total NUMERIC NOT NULL
+);
+-- Генерируем диапазон id вокруг 500000, чтобы keyset-пагинации было что листать
+INSERT INTO orders (id, total)
+WITH RECURSIVE seq(n) AS (
+  SELECT 499970
+  UNION ALL
+  SELECT n + 1 FROM seq WHERE n < 500010
+)
+SELECT n, (n % 7 + 1) * 100 FROM seq;`,
     solution: `SELECT id, total
 FROM orders
 WHERE id < 500000
@@ -343,6 +391,15 @@ WHERE payload @> '{"type": "click"}';`,
       'Индекс бывает не только ускорителем, но и ограничением: CREATE UNIQUE INDEX работает как UNIQUE-constraint для строк, попавших под условие.',
       'Соедините обе идеи: `CREATE UNIQUE INDEX ... ON users (email) WHERE deleted_at IS NULL`.',
     ],
+    fixture: `CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  email TEXT NOT NULL,
+  deleted_at TEXT
+);
+INSERT INTO users (id, email, deleted_at) VALUES
+  (1, 'anna@mail.ru', NULL),
+  (2, 'petr@mail.ru', '2023-05-01 12:00'),
+  (3, 'maria@mail.ru', NULL);`,
     solution: `-- Уникальность проверяется только среди активных пользователей:
 -- строки с deleted_at IS NOT NULL в индекс не попадают вовсе
 CREATE UNIQUE INDEX users_email_active_uniq
@@ -499,6 +556,19 @@ FROM subtree
       'Заведите колонку глубины: в якоре `0 AS depth`, на шаге — `s.depth + 1`. Шаг соединяет `categories c JOIN subtree s ON c.parent_id = s.id`.',
       'Якорь — сама категория 5 (`WHERE id = 5`), поэтому в финальном SELECT исключите её: `WHERE id <> 5` (или фильтром по depth > 0).',
     ],
+    fixture: `CREATE TABLE categories (
+  id INTEGER PRIMARY KEY,
+  parent_id INTEGER REFERENCES categories(id),
+  name TEXT NOT NULL
+);
+INSERT INTO categories (id, parent_id, name) VALUES
+  (1, NULL, 'Каталог'),
+  (5, 1, 'Электроника'),
+  (6, 5, 'Ноутбуки'),
+  (7, 5, 'Телефоны'),
+  (8, 6, 'Игровые ноутбуки'),
+  (9, 7, 'Аксессуары для телефонов'),
+  (10, 1, 'Книги');`,
     solution: `WITH RECURSIVE subtree AS (
     SELECT id, parent_id, name, 0 AS depth
     FROM categories

@@ -3,6 +3,10 @@ import { BrowserRouter } from 'react-router-dom'
 import { ThemeProvider } from 'next-themes'
 import './index.css'
 import App from './App.tsx'
+import { initFont } from './lib/fonts'
+
+// Шрифт применяем до первого рендера: иначе страница мигнёт дефолтной гарнитурой
+initFont()
 
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>

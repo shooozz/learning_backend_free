@@ -250,6 +250,32 @@ DELETE FROM orders WHERE status = 'cancelled';`,
 FROM users u
 -- соедините с orders
 -- отфильтруйте, сгруппируйте, отсортируйте`,
+          fixture: `CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  city TEXT
+);
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  amount NUMERIC NOT NULL,
+  status TEXT NOT NULL
+);
+INSERT INTO users (id, name, city) VALUES
+  (1, 'Анна', 'Москва'),
+  (2, 'Пётр', 'Санкт-Петербург'),
+  (3, 'Мария', 'Казань'),
+  (4, 'Игорь', 'Новосибирск'),
+  (5, 'Ольга', NULL);
+INSERT INTO orders (id, user_id, amount, status) VALUES
+  (1, 1, 5000, 'paid'),
+  (2, 1, 3000, 'paid'),
+  (3, 2, 4000, 'paid'),
+  (4, 2, 1500, 'new'),
+  (5, 3, 2500, 'paid'),
+  (6, 4, 900, 'paid'),
+  (7, 5, 7000, 'paid'),
+  (8, 3, 8000, 'cancelled');`,
           solution: `SELECT u.city,
        count(o.id)   AS orders_count,
        sum(o.amount) AS revenue

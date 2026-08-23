@@ -1350,6 +1350,40 @@ class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         # TODO: собрать словарь и вернуть json.dumps(...)
         pass`,
+          tests: `import json as _json, logging as _logging, sys as _sys
+
+_formatter = JsonFormatter()
+
+def _make_record(**extra):
+    record = _logging.LogRecord(
+        name='api', level=_logging.INFO, pathname='app.py', lineno=10,
+        msg='заказ %s создан', args=('42',), exc_info=None,
+    )
+    for key, value in extra.items():
+        setattr(record, key, value)
+    return record
+
+_line = _formatter.format(_make_record())
+assert isinstance(_line, str), "format() должен возвращать строку"
+_data = _json.loads(_line)
+
+assert _data['level'] == 'INFO', "В поле level кладём record.levelname"
+assert _data['logger'] == 'api', "В поле logger кладём имя логгера record.name"
+assert _data['message'] == 'заказ 42 создан', "В message нужен готовый текст: record.getMessage() подставляет аргументы"
+assert _data.get('timestamp'), "Поле timestamp обязательно — используйте self.formatTime(record, ...)"
+assert 'request_id' not in _data, "Без атрибута request_id этого поля в JSON быть не должно"
+
+_with_id = _json.loads(_formatter.format(_make_record(request_id='abc-123')))
+assert _with_id.get('request_id') == 'abc-123', "Если у записи есть request_id, он должен попасть в JSON"
+
+try:
+    raise ValueError('упало')
+except ValueError:
+    _record = _make_record()
+    _record.exc_info = _sys.exc_info()
+    _with_exc = _json.loads(_formatter.format(_record))
+assert 'exception' in _with_exc, "Для записи с исключением нужно добавить поле exception"
+assert 'ValueError' in _with_exc['exception'], "В поле exception ожидается текст traceback"`,
           solution: `import json
 import logging
 

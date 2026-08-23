@@ -81,7 +81,7 @@ export default function ProblemsPage() {
   )
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 pb-24 pt-28 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-6xl px-4 pb-24 pt-28 sm:px-6 lg:px-8">
       <Link
         to={`/courses/${course.slug}`}
         className="inline-flex items-center gap-2 text-sm text-fg-muted transition-colors hover:text-fg"
@@ -148,7 +148,9 @@ export default function ProblemsPage() {
               </div>
             )}
             {visible.map(({ problem, number }) => (
-              <div key={problem.id}>
+              // Ключ с модулем: id задач в разных сборниках совпадают,
+              // иначе при переходе между модулями React переиспользовал бы карточку
+              <div key={`${course.slug}/${problem.id}`}>
                 <div className="mb-2 flex items-center gap-2">
                   <span
                     className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${DIFFICULTY_META[problem.difficulty].badge}`}

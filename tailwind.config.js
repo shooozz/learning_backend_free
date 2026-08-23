@@ -6,6 +6,11 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      // Класс font-mono (редактор, блоки кода, таблицы вывода) следует
+      // выбору пользователя — см. --font-mono в src/index.css
+      fontFamily: {
+        mono: ['var(--font-mono)'],
+      },
       colors: {
         // Семантические токены тем (см. src/index.css). Именно их используют
         // компоненты платформы: bg-base, bg-surface, border-line, text-fg,

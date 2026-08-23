@@ -32,7 +32,7 @@ export default function LessonPage() {
       .filter((e) => e.type === exercise.type).length
     return exercise.type === 'quiz' ? (
       <QuizCard
-        key={exercise.id}
+        key={`${lesson.slug}/${exercise.id}`}
         exercise={exercise}
         courseSlug={course.slug}
         lessonSlug={lesson.slug}
@@ -40,7 +40,7 @@ export default function LessonPage() {
       />
     ) : (
       <CodeTaskCard
-        key={exercise.id}
+        key={`${lesson.slug}/${exercise.id}`}
         exercise={exercise}
         courseSlug={course.slug}
         lessonSlug={lesson.slug}
