@@ -12,6 +12,8 @@ const CoursesPage = lazy(() => import('./pages/CoursesPage'))
 const CoursePage = lazy(() => import('./pages/CoursePage'))
 const LessonPage = lazy(() => import('./pages/LessonPage'))
 const ProblemsPage = lazy(() => import('./pages/ProblemsPage'))
+const GamePage = lazy(() => import('./pages/GamePage'))
+const IncidentPage = lazy(() => import('./pages/IncidentPage'))
 const AuthPage = lazy(() => import('./pages/AuthPage'))
 
 export default function App() {
@@ -33,6 +35,8 @@ export default function App() {
                     иначе слово "problems" было бы поймано как slug урока */}
                 <Route path="/courses/:courseSlug/problems" element={<ProblemsPage />} />
                 <Route path="/courses/:courseSlug/:lessonSlug" element={<LessonPage />} />
+                <Route path="/game" element={<GamePage />} />
+                <Route path="/game/incidents/:incidentId" element={<IncidentPage />} />
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

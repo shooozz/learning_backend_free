@@ -281,7 +281,7 @@ class ArticleViewSet(viewsets.ModelViewSet):
     ],
     correctIndex: 3,
     explanation:
-      'Спецификация CORS запрещает сочетание credentials и `Allow-Origin: *`: сервер обязан отразить конкретный Origin (например, `https://app.example.com`) и добавить `Access-Control-Allow-Credentials: true`. Первый вариант не сработает именно потому, что wildcard останется.',
+      'Спецификация CORS запрещает сочетание credentials и `Allow-Origin: *`: сервер обязан отразить конкретный Origin (например, `https://app.example.com`) и добавить `Access-Control-Allow-Credentials: true`. Одного Allow-Credentials недостаточно: пока остаётся wildcard, браузер продолжит блокировать ответ.',
   },
   {
     type: 'quiz',
@@ -721,7 +721,7 @@ def test_limit_default():
     ],
     correctIndex: 3,
     explanation:
-      'Название обманчиво: `no-cache` означает «хранить можно, но перед использованием сверься с сервером» (условный запрос с ETag), а `no-store` — «не записывать ответ ни в какой кэш» (для чувствительных данных). Второй вариант — те же определения, но перепутанные местами.',
+      'Название обманчиво: `no-cache` означает «хранить можно, но перед использованием сверься с сервером» (условный запрос с ETag), а `no-store` — «не записывать ответ ни в какой кэш» (для чувствительных данных). Эти два определения чаще всего и путают местами.',
   },
   {
     type: 'code',

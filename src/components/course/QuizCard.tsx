@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CheckCircle2, HelpCircle, RotateCcw } from 'lucide-react'
 import { useProgress } from '@/context/progress-store'
+import { stableOrder } from '@/lib/shuffle'
 import type { QuizExercise } from '@/types/course'
 import RichText from './RichText'
 
@@ -18,6 +19,12 @@ export default function QuizCard({ exercise, courseSlug, lessonSlug, number }: Q
   const solved = isExerciseCompleted(courseSlug, lessonSlug, exercise.id)
   const [selected, setSelected] = useState<number | null>(null)
   const [submitted, setSubmitted] = useState(false)
+
+  // Порядок показа; selected и correctIndex остаются индексами исходных данных
+  const order = useMemo(
+    () => stableOrder(exercise.options.length, `${courseSlug}/${lessonSlug}/${exercise.id}`),
+    [exercise, courseSlug, lessonSlug],
+  )
 
   const wrong = submitted && !solved && selected !== null && selected !== exercise.correctIndex
 
@@ -67,7 +74,7 @@ export default function QuizCard({ exercise, courseSlug, lessonSlug, number }: Q
       </p>
 
       <div className="mt-5 max-w-3xl space-y-2.5">
-        {exercise.options.map((option, index) => (
+        {order.map((index, position) => (
           <button
             key={index}
             type="button"
@@ -79,10 +86,10 @@ export default function QuizCard({ exercise, courseSlug, lessonSlug, number }: Q
             className={`flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left text-sm leading-relaxed transition-colors disabled:cursor-default ${optionClasses(index)}`}
           >
             <span className="mt-0.5 font-mono text-xs text-fg-muted">
-              {OPTION_LETTERS[index] ?? index + 1}
+              {OPTION_LETTERS[position] ?? position + 1}
             </span>
             <span>
-              <RichText text={option} />
+              <RichText text={exercise.options[index]} />
             </span>
           </button>
         ))}

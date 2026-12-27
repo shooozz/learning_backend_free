@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "validate": "node --experimental-strip-types scripts/validate-content.ts",
     "validate:code": "node --experimental-strip-types scripts/validate-code-checks.ts",
+    "validate:game": "node --experimental-strip-types scripts/validate-game.ts",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -97,6 +97,12 @@ export default function HeroSection() {
           >
             Программа обучения
           </button>
+          <Link
+            to="/game"
+            className="px-4 py-3.5 text-sm font-medium text-[#F1F1F1] underline decoration-[#1A5CFF] underline-offset-4 transition-colors duration-300 hover:text-[#7aa2ff]"
+          >
+            Сыграть в «Дежурного»
+          </Link>
         </div>
 
         {/* Tech tags */}

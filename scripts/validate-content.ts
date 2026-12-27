@@ -49,6 +49,16 @@ let totalBlocks = 0
 let totalQuizzes = 0
 let totalCodeTasks = 0
 
+// Интерфейс перемешивает варианты ответа (src/lib/shuffle.ts), поэтому
+// ссылаться на них по порядку или букве нельзя — объяснение станет ложным
+const POSITIONAL = /(перв|втор|трет|четв[её]рт|последн)[а-яё]+ вариант|вариант(а|е|ы)? [АБВГ1-4](?![а-яёa-z0-9])/i
+
+function checkPositional(where: string, texts: string[]): void {
+  for (const text of texts) {
+    if (POSITIONAL.test(text)) errors.push(`${where}: ссылка на номер варианта, а варианты перемешиваются`)
+  }
+}
+
 const courseSlugs = new Set<string>()
 
 for (const course of courses) {
@@ -56,8 +66,8 @@ for (const course of courses) {
   if (courseSlugs.has(course.slug)) errors.push(`${где}: дубликат slug курса`)
   courseSlugs.add(course.slug)
 
-  if (course.lessons.length !== 6) {
-    errors.push(`${где}: ${course.lessons.length} уроков вместо 6`)
+  if (course.lessons.length < 6) {
+    errors.push(`${где}: ${course.lessons.length} уроков (нужно не меньше 6)`)
   }
 
   const lessonSlugs = new Set<string>()
@@ -113,6 +123,7 @@ for (const course of courses) {
           errors.push(`${гдеУрок} > ${ex.id}: correctIndex ${ex.correctIndex} вне границ`)
         }
         if (!ex.explanation.trim()) errors.push(`${гдеУрок} > ${ex.id}: пустое объяснение`)
+        checkPositional(`${гдеУрок} > ${ex.id}`, [ex.explanation, ...ex.options])
       } else {
         codeCount += 1
         totalCodeTasks += 1
@@ -164,6 +175,7 @@ for (const course of courses) {
         errors.push(`${где} > ${p.id}: correctIndex ${p.correctIndex} вне границ`)
       }
       if (!p.explanation.trim()) errors.push(`${где} > ${p.id}: пустое объяснение`)
+      checkPositional(`${где} > ${p.id}`, [p.explanation, ...p.options])
       indexCounts.set(p.correctIndex, (indexCounts.get(p.correctIndex) ?? 0) + 1)
       if (new Set(p.options.map((o) => o.trim())).size !== p.options.length) {
         errors.push(`${где} > ${p.id}: одинаковые варианты ответа`)
