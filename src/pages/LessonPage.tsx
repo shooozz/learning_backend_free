@@ -1,10 +1,11 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, CheckCircle2, Circle, Clock } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Circle, Clock, Siren } from 'lucide-react'
 import CodeTaskCard from '@/components/course/CodeTaskCard'
 import LessonBlocks from '@/components/course/LessonBlocks'
 import QuizCard from '@/components/course/QuizCard'
 import { useProgress } from '@/context/progress-store'
 import { getLesson } from '@/data/courses'
+import { incidentsForLesson } from '@/game/incidents'
 import { usePageTitle } from '@/hooks/use-page-title'
 
 export default function LessonPage() {
@@ -21,6 +22,7 @@ export default function LessonPage() {
   const completed = isLessonCompleted(course.slug, lesson.slug)
   const prevLesson = index > 0 ? course.lessons[index - 1] : undefined
   const nextLesson = index < course.lessons.length - 1 ? course.lessons[index + 1] : undefined
+  const lessonIncidents = incidentsForLesson(`${course.slug}/${lesson.slug}`)
   const doneExercises = lesson.exercises.filter((e) =>
     isExerciseCompleted(course.slug, lesson.slug, e.id),
   ).length
@@ -140,6 +142,35 @@ export default function LessonPage() {
                 </span>
               </div>
               <div className="mt-6 space-y-6">{exerciseCards}</div>
+            </section>
+          )}
+
+          {lessonIncidents.length > 0 && (
+            <section className="mt-14">
+              <h2 className="font-display text-2xl font-medium text-fg">Проверьте себя на проде</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-muted">
+                Инциденты на тему этого урока из игры «Дежурный».
+              </p>
+              <ul className="mt-5 space-y-3">
+                {lessonIncidents.map((incident) => (
+                  <li key={incident.id}>
+                    <Link
+                      to={`/game/incidents/${incident.id}`}
+                      className="group flex items-center gap-4 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-brand/40"
+                    >
+                      <Siren size={18} className="flex-shrink-0 text-red-400" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-fg">{incident.title}</span>
+                        <span className="mt-0.5 block text-sm leading-relaxed text-fg-muted">{incident.alert}</span>
+                      </span>
+                      <ArrowRight
+                        size={16}
+                        className="flex-shrink-0 text-fg-muted transition-transform group-hover:translate-x-0.5"
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 

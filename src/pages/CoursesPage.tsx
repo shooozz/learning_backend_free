@@ -1,4 +1,5 @@
-import { GraduationCap } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, GraduationCap, Siren } from 'lucide-react'
 import CourseCard from '@/components/course/CourseCard'
 import { useProgress } from '@/context/progress-store'
 import { courses } from '@/data/courses'
@@ -55,6 +56,23 @@ export default function CoursesPage() {
           </p>
         )}
       </div>
+
+      <Link
+        to="/game"
+        className="group mt-6 flex items-center gap-4 rounded-xl border border-line bg-surface p-6 transition-colors hover:border-brand/40"
+      >
+        <Siren size={22} className="flex-shrink-0 text-red-400" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium text-fg">Дежурный: симулятор backend-инженера</span>
+          <span className="mt-1 block text-sm leading-relaxed text-fg-muted">
+            Надоела теория? Удержите прод живым семь смен. Пройденные уроки дают бонусы в игре.
+          </span>
+        </span>
+        <ArrowRight
+          size={19}
+          className="flex-shrink-0 text-fg-muted transition-transform group-hover:translate-x-1 group-hover:text-brand"
+        />
+      </Link>
 
       <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {courses.map((course) => (

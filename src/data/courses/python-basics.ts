@@ -413,7 +413,7 @@ pip install -r requirements.txt`,
             'def f(a, *args, **kwargs, b=1)',
           ],
           correctIndex: 1,
-          explanation: 'Правильный порядок: позиционные параметры, параметры с default, *args, keyword-only параметры (timeout здесь именно такой), **kwargs. В первом варианте параметр без default идёт после параметра с default, в третьем **kwargs стоит не последним, в четвёртом после **kwargs вообще ничего быть не может.',
+          explanation: 'Правильный порядок: позиционные параметры, параметры с default, *args, keyword-only параметры (timeout здесь именно такой), **kwargs. Параметр без default не может идти после параметра с default, а после **kwargs не может стоять вообще ничего.',
         },
         {
           type: 'quiz',

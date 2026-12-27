@@ -69,6 +69,12 @@ export default function Navbar() {
           >
             Курсы
           </Link>
+          <Link
+            to="/game"
+            className={`nav-link text-sm font-normal ${linkTone} ${pathname.startsWith('/game') ? 'text-brand' : ''}`}
+          >
+            Игра
+          </Link>
         </div>
 
         <div className="hidden md:flex items-center gap-4">
@@ -139,6 +145,13 @@ export default function Navbar() {
               className="text-left text-fg text-sm py-2"
             >
               Курсы
+            </Link>
+            <Link
+              to="/game"
+              onClick={() => setMenuOpen(false)}
+              className="text-left text-fg text-sm py-2"
+            >
+              Игра
             </Link>
             {!initializing &&
               apiAvailable &&

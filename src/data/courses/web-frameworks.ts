@@ -1111,6 +1111,235 @@ def read_me(user: Annotated[dict, Depends(get_current_user)]):
       ],
     },
     {
+      slug: 'api-security',
+      title: 'Безопасность API',
+      description: 'Мыслим как атакующий: SQL-инъекции, доступ к чужим объектам (IDOR), mass assignment, SSRF, хранение секретов и чек-лист перед релизом.',
+      duration: 35,
+      blocks: [
+        {
+          type: 'text',
+          text: 'Пользователь открывает `/invoices/1041` и видит свой счёт. Из любопытства меняет цифру — и видит чужой. Ни взлома, ни вирусов: сервер сам всё отдал, потому что никто не спросил, **чей** это счёт. Именно такая ошибка возглавляет OWASP API Security Top 10. Большинство дыр в API устроены так же просто: код поверил данным, которые прислал клиент.',
+        },
+        {
+          type: 'note',
+          variant: 'info',
+          text: 'Главное правило: **всё, что пришло от клиента, может быть подделано** — тело, заголовки, cookie, id в адресе, скрытые поля формы. Проверки в интерфейсе помогают людям, но не защищают: к API обращаются и без интерфейса.',
+        },
+        { type: 'heading', text: 'SQL-инъекция: данные превратились в код' },
+        {
+          type: 'code',
+          language: 'python',
+          code: `# ОПАСНО: ввод становится частью SQL
+email = "' OR '1'='1"
+cur.execute(f"SELECT * FROM users WHERE email = '{email}'")
+# SELECT * FROM users WHERE email = '' OR '1'='1'   → все пользователи
+
+# БЕЗОПАСНО: запрос и данные передаются раздельно
+cur.execute('SELECT * FROM users WHERE email = %s', (email,))`,
+        },
+        {
+          type: 'text',
+          text: 'Параметр никогда не станет частью команды, что бы в нём ни лежало. ORM делает это за вас — пока вы не склеиваете строки в `raw()` или `text()`. Имя колонки параметром передать нельзя, поэтому для сортировки по выбору пользователя нужен **белый список**: `{"price": "price", "new": "created_at"}[sort]`. Экранировать кавычки вручную не стоит: обязательно что-нибудь забудется.',
+        },
+        { type: 'heading', text: 'IDOR: вошёл — ещё не значит, что можно' },
+        {
+          type: 'code',
+          language: 'python',
+          code: `# ОПАСНО: знаем, КТО это, но не проверили, ЕГО ли это счёт
+@app.get('/invoices/{invoice_id}')
+def get_invoice(invoice_id: int, user: User = Depends(current_user)):
+    return db.get(Invoice, invoice_id)
+
+# БЕЗОПАСНО: владелец — часть самого запроса
+@app.get('/invoices/{invoice_id}')
+def get_invoice(invoice_id: int, user: User = Depends(current_user)):
+    invoice = db.scalar(
+        select(Invoice).where(
+            Invoice.id == invoice_id,
+            Invoice.owner_id == user.id,
+        )
+    )
+    if invoice is None:
+        raise HTTPException(status_code=404)
+    return invoice`,
+        },
+        {
+          type: 'text',
+          text: 'Ответ `404`, а не `403`, выбран намеренно: `403` подтверждает, что такой счёт существует. UUID вместо числовых id затрудняют перебор, но проверку прав **не заменяют**: ссылки утекают через письма, логи и историю браузера.',
+        },
+        { type: 'heading', text: 'Mass assignment: клиент прислал лишнее' },
+        {
+          type: 'code',
+          language: 'python',
+          code: `# ОПАСНО: сохраняем всё, что прислали
+# PATCH /me  {"name": "Анна", "is_admin": true}
+for field, value in request.json().items():
+    setattr(user, field, value)
+
+# БЕЗОПАСНО: схема перечисляет то, что МОЖНО менять
+class ProfileUpdate(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    name: str | None = None
+    city: str | None = None`,
+        },
+        {
+          type: 'text',
+          text: 'То же в обратную сторону: отдельная схема ответа не даст случайно вернуть `password_hash`. В FastAPI это `response_model`, в DRF — явный список `fields` вместо `"__all__"`.',
+        },
+        { type: 'heading', text: 'SSRF: сервер ходит туда, куда скажет чужой' },
+        {
+          type: 'text',
+          text: 'Функция «загрузить картинку по ссылке» делает запрос **от имени вашего сервера**. Атакующий передаёт `http://169.254.169.254/` — внутренний адрес метаданных облака, где могут лежать временные ключи, — или `http://localhost:6379`. Снаружи эти адреса недоступны, а вашему серверу доступны. Поэтому разрешайте только `http`/`https`, проверяйте IP, в который превращается имя, и перепроверяйте каждый редирект. Надёжнее всего — белый список доменов и сетевые правила, запрещающие серверу ходить во внутреннюю сеть.',
+        },
+        {
+          type: 'note',
+          variant: 'warning',
+          text: 'Проверить имя и потом отдельно сделать запрос мало: между двумя шагами DNS может вернуть уже другой адрес (DNS rebinding). Подключайтесь именно к тому IP, который проверили.',
+        },
+        { type: 'heading', text: 'Угроза — защита' },
+        {
+          type: 'table',
+          headers: ['Угроза', 'Признак в коде', 'Защита'],
+          rows: [
+            ['SQL-инъекция', 'f-строка внутри SQL', 'Параметры запроса, белый список колонок'],
+            ['IDOR', 'Поиск по id без владельца', 'Условие на владельца в самом запросе'],
+            ['Mass assignment', '`setattr` в цикле, `fields = "__all__"`', 'Явная схема входа и выхода'],
+            ['SSRF', 'Запрос по адресу от клиента', 'Белый список, запрет внутренних IP'],
+            ['Перебор паролей', 'Нет лимита на `/login`', 'Rate limiting, второй фактор'],
+            ['Утечка через ошибки', '`DEBUG = True` в проде', 'Общее сообщение клиенту, детали — в лог'],
+          ],
+        },
+        { type: 'heading', text: 'Чек-лист перед релизом' },
+        {
+          type: 'list',
+          items: [
+            'Для каждого эндпоинта есть ответ: кто может его вызвать и для каких объектов.',
+            'Есть тест «пользователь Б запрашивает объект пользователя А — получает 404».',
+            'Секреты приходят из окружения, а не из репозитория.',
+            'В логах нет паролей, токенов и номеров карт.',
+            '`pip-audit` в CI проверяет зависимости на известные уязвимости.',
+          ],
+        },
+        { type: 'heading', text: 'Итоги' },
+        {
+          type: 'list',
+          items: [
+            'Данные клиента — недоверенные, даже если их прислал ваш собственный фронтенд.',
+            'Инъекции лечатся разделением кода и данных, а не экранированием вручную.',
+            'Аутентификация говорит, кто пришёл; авторизацию проверяют для каждого объекта.',
+            'Явные схемы на входе и выходе закрывают и лишние поля, и утечки.',
+            'Запрос по чужому адресу опасен тем, что сервер видит внутреннюю сеть.',
+          ],
+        },
+      ],
+      exercises: [
+        {
+          type: 'quiz',
+          id: 'q1',
+          question: 'Эндпоинт сортировки: `cur.execute(f"SELECT * FROM products ORDER BY {sort}")`, где `sort` приходит из адреса. Как исправить?',
+          options: [
+            "Передать параметром: `ORDER BY %s`, `(sort,)`",
+            'Удалить из `sort` все кавычки и точки с запятой',
+            'Проверить `sort` на фронтенде: там выпадающий список',
+            'Сопоставить `sort` с белым списком разрешённых колонок',
+          ],
+          correctIndex: 3,
+          explanation: 'Имя колонки — часть команды, а не данные. Как параметр оно станет строковой константой, и сортировки просто не будет. Чистка символов ненадёжна: подзапрос в ORDER BY обходится без кавычек. Проверку на фронтенде обходит любой curl.',
+        },
+        {
+          type: 'quiz',
+          id: 'q2',
+          question: 'После находки IDOR в счетах команда заменила числовые id на UUID и закрыла задачу. Что вы скажете на ревью?',
+          options: [
+            'Уязвимость осталась: владелец не проверяется, а UUID может утечь',
+            'Всё верно: UUID невозможно подобрать, значит, доступ защищён',
+            'Нужно ещё зашифровать UUID, чтобы его не прочитали в адресе',
+            'Нужно отвечать 403 вместо 404, и этого будет достаточно',
+          ],
+          correctIndex: 0,
+          explanation: 'Случайный id лишь мешает перебору. Любой, кто получил ссылку из письма, лога или истории браузера, по-прежнему откроет чужой счёт. Закрывает дыру только проверка владельца на сервере.',
+        },
+        {
+          type: 'quiz',
+          id: 'q3',
+          question: 'Сервис скачивает аватар по ссылке пользователя. Проверка: адрес не должен содержать `localhost` и `127.0.0.1`. Чего она НЕ ловит?',
+          options: [
+            'Ничего: оба внутренних адреса уже запрещены',
+            'Домена атакующего, который указывает на внутренний IP',
+            'Только ссылок с портом, например `http://localhost:6379`',
+            'Только адресов, записанных ЗАГЛАВНЫМИ буквами',
+          ],
+          correctIndex: 1,
+          explanation: 'Строковая проверка смотрит на текст, а соединение идёт к IP. Домен evil.example может указывать на 127.0.0.1 или 169.254.169.254, а ещё есть [::1], 10.0.0.0/8 и редиректы. Проверять нужно итоговый IP. Ссылку с портом такая проверка как раз поймает: подстрока localhost в ней есть.',
+        },
+        {
+          type: 'code',
+          id: 'c1',
+          title: 'Безопасное обновление профиля',
+          description: 'Напишите `update_profile(actor, target, payload)` для словарей-пользователей с ключами `id`, `is_admin`, `name`, `city`, `balance`. Правила: 1) менять профиль может только его владелец или админ, иначе `PermissionError`; 2) менять можно **только** `name` и `city`: если в `payload` есть любое другое поле — `ValueError`, и ничего не меняется; 3) функция возвращает **новый** словарь, не изменяя `target`.',
+          language: 'python',
+          starterCode: `EDITABLE_FIELDS = {'name', 'city'}
+
+
+def update_profile(actor, target, payload):
+    target.update(payload)
+    return target
+
+
+anna = {'id': 1, 'is_admin': False, 'name': 'Анна', 'city': 'Казань', 'balance': 0}
+print(update_profile(anna, anna, {'city': 'Самара'}))
+`,
+          solution: `EDITABLE_FIELDS = {'name', 'city'}
+
+
+def update_profile(actor, target, payload):
+    if actor['id'] != target['id'] and not actor['is_admin']:
+        raise PermissionError('Можно менять только свой профиль')
+
+    extra = set(payload) - EDITABLE_FIELDS
+    if extra:
+        raise ValueError(f'Недопустимые поля: {sorted(extra)}')
+
+    return {**target, **payload}
+
+
+anna = {'id': 1, 'is_admin': False, 'name': 'Анна', 'city': 'Казань', 'balance': 0}
+print(update_profile(anna, anna, {'city': 'Самара'}))
+`,
+          hints: [
+            'Сначала права, потом данные: сравните `actor["id"]` и `target["id"]`, отдельно учтите `is_admin`.',
+            'Лишние поля удобно искать разностью множеств: `set(payload) - EDITABLE_FIELDS`.',
+            'Новый словарь поверх старого: `{**target, **payload}` — исходный при этом не меняется.',
+          ],
+          tests: `_anna = {'id': 1, 'is_admin': False, 'name': 'Анна', 'city': 'Казань', 'balance': 0}
+_boris = {'id': 2, 'is_admin': False, 'name': 'Борис', 'city': 'Омск', 'balance': 50}
+_root = {'id': 3, 'is_admin': True, 'name': 'Админ', 'city': 'Москва', 'balance': 0}
+
+_before = dict(_anna)
+_new = update_profile(_anna, _anna, {'city': 'Самара'})
+assert _new['city'] == 'Самара', 'Владелец должен иметь возможность сменить город'
+assert _anna == _before, 'Исходный словарь target менять нельзя: верните новый'
+
+try:
+    update_profile(_boris, _anna, {'name': 'Взлом'})
+except PermissionError:
+    pass
+else:
+    raise AssertionError('Чужой профиль менять нельзя: нужен PermissionError')
+
+for _payload in ({'is_admin': True}, {'name': 'Анна', 'balance': 10**6}, {'nickname': 'x'}):
+    try:
+        update_profile(_anna, _anna, _payload)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(f'Поля вне белого списка нужно отклонять: {_payload}')
+
+assert update_profile(_root, _anna, {'name': 'Аня'})['name'] == 'Аня', 'Админ может менять чужой профиль'`,
+        },
+      ],
+    },
+    {
       slug: 'middleware',
       title: 'Middleware',
       description: 'Цепочка обработки запроса в Django и FastAPI, CORS с preflight-запросами, request-id для трассировки, логирование времени ответа и rate limiting.',
