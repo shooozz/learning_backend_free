@@ -1,8 +1,10 @@
 import PythonWorker from './python.worker.ts?worker'
-import type { WorkerRequest, WorkerResponse } from './python.worker'
+import type { WorkerReady, WorkerRequest, WorkerResponse } from './python.worker'
 
 /** Сколько ждём выполнения, прежде чем счесть код зациклившимся */
 const TIMEOUT_MS = 20_000
+/** Загрузка рантайма (~10 МБ) считается отдельно: медленная сеть — не бесконечный цикл */
+const LOAD_TIMEOUT_MS = 120_000
 
 export interface PythonRunResult {
   status:
@@ -23,6 +25,8 @@ export interface PythonRunResult {
   frames?: string[]
   /** Ожидаемый вывод — при расхождении с эталоном */
   expected?: string
+  /** JSON событий игрового мира — для запусков с `setup` */
+  trace?: string
 }
 
 interface RunOptions {
@@ -30,6 +34,8 @@ interface RunOptions {
   tests?: string
   /** Эталонное решение — оракул для сверки вывода, когда тестов нет */
   solution?: string
+  /** Код мира, выполняемый до кода игрока */
+  setup?: string
 }
 
 let worker: Worker | null = null
@@ -66,7 +72,17 @@ export function runPython(code: string, options: RunOptions = {}): Promise<Pytho
   const activeWorker = getWorker()
 
   return new Promise<PythonRunResult>((resolve) => {
-    const timer = window.setTimeout(() => {
+    let timer = window.setTimeout(() => {
+      cleanup()
+      resetWorker()
+      resolve({
+        status: 'load-error',
+        stdout: '',
+        error: 'Python-рантайм загружается слишком долго. Проверьте соединение и запустите ещё раз.',
+      })
+    }, LOAD_TIMEOUT_MS)
+
+    const onHang = () => {
       cleanup()
       // Воркер, скорее всего, крутит бесконечный цикл — снимаем его целиком
       resetWorker()
@@ -75,12 +91,17 @@ export function runPython(code: string, options: RunOptions = {}): Promise<Pytho
         stdout: '',
         error: `Выполнение прервано через ${TIMEOUT_MS / 1000} с. Похоже на бесконечный цикл.`,
       })
-    }, TIMEOUT_MS)
+    }
 
-    const onMessage = (event: MessageEvent<WorkerResponse>) => {
+    const onMessage = (event: MessageEvent<WorkerResponse | WorkerReady>) => {
       if (event.data.id !== id) return // ответ на прошлый, уже отменённый запуск
+      if (event.data.stage === 'ready') {
+        window.clearTimeout(timer)
+        timer = window.setTimeout(onHang, TIMEOUT_MS)
+        return
+      }
       cleanup()
-      const { ok, stage, stdout, error, errorType, frames, expected } = event.data
+      const { ok, stage, stdout, error, errorType, frames, expected, trace } = event.data
       resolve({
         status: ok ? 'ok' : STAGE_TO_STATUS[stage],
         stdout,
@@ -88,6 +109,7 @@ export function runPython(code: string, options: RunOptions = {}): Promise<Pytho
         errorType,
         frames,
         expected,
+        trace,
       })
     }
 
@@ -106,7 +128,13 @@ export function runPython(code: string, options: RunOptions = {}): Promise<Pytho
     activeWorker.addEventListener('message', onMessage)
     activeWorker.addEventListener('error', onError)
 
-    const request: WorkerRequest = { id, code, tests: options.tests, solution: options.solution }
+    const request: WorkerRequest = {
+      id,
+      code,
+      tests: options.tests,
+      solution: options.solution,
+      setup: options.setup,
+    }
     activeWorker.postMessage(request)
   })
 }

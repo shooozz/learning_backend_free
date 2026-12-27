@@ -3,7 +3,8 @@ import { Github, Mail, MessageCircle } from 'lucide-react'
 
 const footerLinks = [
   { label: 'Курсы', to: { pathname: '/courses' } },
-  { label: 'Игра', to: { pathname: '/game' } },
+  { label: 'Игра «Узел-7»', to: { pathname: '/adventure' } },
+  { label: 'Дежурный', to: { pathname: '/game' } },
   { label: 'Программа', to: { pathname: '/', hash: '#timeline' } },
   { label: 'Методы', to: { pathname: '/', hash: '#methods' } },
   { label: 'Задачи', to: { pathname: '/', hash: '#tasks' } },

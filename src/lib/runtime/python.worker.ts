@@ -21,11 +21,12 @@ const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/p
 
 interface PyNamespace {
   set: (key: string, value: unknown) => void
+  get: (key: string) => unknown
   destroy?: () => void
 }
 
 interface PyodideApi {
-  runPythonAsync: (code: string, options?: { globals?: unknown }) => Promise<unknown>
+  runPythonAsync: (code: string, options?: { globals?: unknown; filename?: string }) => Promise<unknown>
   runPython: (code: string) => PyNamespace
   setStdout: (options: { batched: (text: string) => void }) => void
   setStderr: (options: { batched: (text: string) => void }) => void
@@ -39,6 +40,11 @@ export interface WorkerRequest {
   tests?: string
   /** Эталонное решение: используется как оракул, когда тестов нет */
   solution?: string
+  /**
+   * Код, выполняемый ДО кода студента в том же пространстве имён: объекты
+   * игрового мира (см. src/adventure). События мира он копит в `__events__`
+   */
+  setup?: string
 }
 
 export type WorkerStage =
@@ -48,6 +54,12 @@ export type WorkerStage =
   | 'diff' // вывод не совпал с эталонным
   | 'unavailable' // сверку с эталоном провести нельзя
   | 'done'
+
+/** Python загружен, код начинает выполняться */
+export interface WorkerReady {
+  id: number
+  stage: 'ready'
+}
 
 export interface WorkerResponse {
   id: number
@@ -62,6 +74,8 @@ export interface WorkerResponse {
   frames?: string[]
   /** Для режима сверки: что должно было вывестись */
   expected?: string
+  /** JSON со списком событий мира — только для запусков с `setup` */
+  trace?: string
 }
 
 let pyodidePromise: Promise<PyodideApi> | null = null
@@ -141,11 +155,16 @@ interface RunOutcome {
 }
 
 /** Один изолированный запуск: своё пространство имён, свой перехваченный вывод */
-async function runOnce(pyodide: PyodideApi, code: string, reuse?: PyNamespace): Promise<RunOutcome> {
+async function runOnce(
+  pyodide: PyodideApi,
+  code: string,
+  reuse?: PyNamespace,
+  filename = '<exec>',
+): Promise<RunOutcome> {
   const namespace = reuse ?? pyodide.runPython('dict()')
   output = ''
   try {
-    await pyodide.runPythonAsync(code, { globals: namespace })
+    await pyodide.runPythonAsync(code, { globals: namespace, filename })
     return { stdout: output, namespace }
   } catch (error) {
     return { stdout: output, failure: formatError(String(error)), namespace }
@@ -156,6 +175,16 @@ async function runOnce(pyodide: PyodideApi, code: string, reuse?: PyNamespace): 
  * Сравнение выводов: пробелы по краям строк и хвостовые пустые строки
  * не должны решать судьбу правильного решения.
  */
+/** Забирает накопленные события; они нужны и после ошибки — показать, где она случилась */
+async function readTrace(pyodide: PyodideApi, namespace: PyNamespace): Promise<string | undefined> {
+  try {
+    await pyodide.runPythonAsync('import json as _j; __trace__ = _j.dumps(__events__)', { globals: namespace })
+    return String(namespace.get('__trace__'))
+  } catch {
+    return undefined
+  }
+}
+
 const normalize = (text: string): string =>
   text
     .split('\n')
@@ -164,7 +193,7 @@ const normalize = (text: string): string =>
     .trim()
 
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
-  const { id, code, tests, solution } = event.data
+  const { id, code, tests, solution, setup } = event.data
 
   let pyodide: PyodideApi
   try {
@@ -176,6 +205,32 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       ok: false,
       stdout: '',
       error: `Не удалось загрузить Python-рантайм: ${String(error)}`,
+    }
+    self.postMessage(response)
+    return
+  }
+
+  // Рантайм готов: с этого момента главный поток отсчитывает время выполнения
+  const ready: WorkerReady = { id, stage: 'ready' }
+  self.postMessage(ready)
+
+  // Игровой режим: мир → код игрока → проверка, в одном пространстве имён.
+  // Имя файла '<world>' убирает кадры мира из traceback игрока
+  if (setup) {
+    const world = await runOnce(pyodide, setup, undefined, '<world>')
+    const played = world.failure ? world : await runOnce(pyodide, code, world.namespace)
+    const checked =
+      played.failure || !tests ? null : await runOnce(pyodide, tests, world.namespace, '<world>')
+    const failure = played.failure ?? checked?.failure
+    const response: WorkerResponse = {
+      id,
+      stage: failure ? (played.failure ? 'code' : 'tests') : 'done',
+      ok: !failure,
+      stdout: played.stdout + (checked?.stdout ?? ''),
+      error: failure?.message,
+      errorType: failure?.type,
+      frames: failure?.frames,
+      trace: await readTrace(pyodide, world.namespace),
     }
     self.postMessage(response)
     return

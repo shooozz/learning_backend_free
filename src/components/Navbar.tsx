@@ -53,7 +53,7 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden lg:flex items-center gap-6 xl:gap-8">
           {sectionLinks.map((link) => (
             <Link
               key={link.hash}
@@ -70,14 +70,20 @@ export default function Navbar() {
             Курсы
           </Link>
           <Link
-            to="/game"
-            className={`nav-link text-sm font-normal ${linkTone} ${pathname.startsWith('/game') ? 'text-brand' : ''}`}
+            to="/adventure"
+            className={`nav-link text-sm font-normal ${linkTone} ${pathname === '/adventure' ? 'text-brand' : ''}`}
           >
             Игра
           </Link>
+          <Link
+            to="/game"
+            className={`nav-link text-sm font-normal ${linkTone} ${pathname.startsWith('/game') ? 'text-brand' : ''}`}
+          >
+            Дежурный
+          </Link>
         </div>
 
-        <div className="hidden md:flex items-center gap-4">
+        <div className="hidden lg:flex items-center gap-4">
           <FontToggle className={overHero ? 'text-[#8A8A8A] hover:text-[#F1F1F1]' : ''} />
           <ThemeToggle className={overHero ? 'text-[#8A8A8A] hover:text-[#F1F1F1]' : ''} />
           {!initializing &&
@@ -113,7 +119,7 @@ export default function Navbar() {
         </div>
 
         {/* Mobile burger */}
-        <div className="md:hidden flex items-center gap-4">
+        <div className="lg:hidden flex items-center gap-4">
           <FontToggle className={overHero && !menuOpen ? 'text-[#8A8A8A] hover:text-[#F1F1F1]' : ''} />
           <ThemeToggle className={overHero && !menuOpen ? 'text-[#8A8A8A] hover:text-[#F1F1F1]' : ''} />
           <button
@@ -127,7 +133,7 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {menuOpen && (
-        <div className="absolute top-16 left-0 right-0 bg-base/95 backdrop-blur-md border-b border-line md:hidden">
+        <div className="absolute top-16 left-0 right-0 bg-base/95 backdrop-blur-md border-b border-line lg:hidden">
           <div className="flex flex-col p-6 gap-4">
             {sectionLinks.map((link) => (
               <Link
@@ -147,11 +153,18 @@ export default function Navbar() {
               Курсы
             </Link>
             <Link
-              to="/game"
+              to="/adventure"
               onClick={() => setMenuOpen(false)}
               className="text-left text-fg text-sm py-2"
             >
               Игра
+            </Link>
+            <Link
+              to="/game"
+              onClick={() => setMenuOpen(false)}
+              className="text-left text-fg text-sm py-2"
+            >
+              Дежурный
             </Link>
             {!initializing &&
               apiAvailable &&

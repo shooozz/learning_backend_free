@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, GraduationCap, Siren } from 'lucide-react'
+import { ArrowRight, Bot, GraduationCap } from 'lucide-react'
 import CourseCard from '@/components/course/CourseCard'
 import { useProgress } from '@/context/progress-store'
 import { courses } from '@/data/courses'
@@ -58,14 +58,14 @@ export default function CoursesPage() {
       </div>
 
       <Link
-        to="/game"
+        to="/adventure"
         className="group mt-6 flex items-center gap-4 rounded-xl border border-line bg-surface p-6 transition-colors hover:border-brand/40"
       >
-        <Siren size={22} className="flex-shrink-0 text-red-400" />
+        <Bot size={22} className="flex-shrink-0 text-brand" />
         <span className="min-w-0 flex-1">
-          <span className="block font-medium text-fg">Дежурный: симулятор backend-инженера</span>
+          <span className="block font-medium text-fg">Узел-7: 3D-приключение с кодом</span>
           <span className="mt-1 block text-sm leading-relaxed text-fg-muted">
-            Надоела теория? Удержите прод живым семь смен. Пройденные уроки дают бонусы в игре.
+            Надоела теория? Оживите мёртвый дата-центр: мосты, дроны и турели слушаются вашего Python и SQL.
           </span>
         </span>
         <ArrowRight
